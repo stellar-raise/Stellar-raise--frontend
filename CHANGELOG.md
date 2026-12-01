@@ -3,6 +3,13 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [1.1.1](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.0...v1.1.1) (2026-12-01)
+
+
+### Performance Improvements
+
+* lazy-load soroban client and modals to improve LCP ([e1b6be7](https://github.com/stellar-raise/Stellar-raise--frontend/commit/e1b6be7fc0cbb595a94bdd541a40b77f36704643))
+
 # [1.1.0](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.0.0...v1.1.0) (2026-12-01)
 
 
