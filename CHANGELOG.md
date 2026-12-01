@@ -3,6 +3,18 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+# [1.1.0](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.0.0...v1.1.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **ci:** regenerate package-lock.json and upgrade workflows to Node 24 ([bdfc5dd](https://github.com/stellar-raise/Stellar-raise--frontend/commit/bdfc5dd9fd45699da0f7b206ce896ba79374d3ca))
+
+
+### Features
+
+* integrate @stellar-raise/sdk for Soroban reads and modal transactions ([fc0b8c9](https://github.com/stellar-raise/Stellar-raise--frontend/commit/fc0b8c9f65013d595741e1bc83cf84360bf6ba20))
+
 # 1.0.0 (2026-12-01)
 
 
