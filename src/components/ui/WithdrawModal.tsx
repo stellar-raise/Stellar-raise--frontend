@@ -6,7 +6,6 @@ import { X, CheckCircle2, AlertCircle, Loader2, Landmark } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useWallet } from "@/context/WalletContext"
 import { splitWithdrawal, getMaxSingleWithdrawalFromRemaining, PLATFORM_FEE_BPS } from "@/lib/withdrawal"
-import { withdrawFromCampaign, formatContractError } from "@/lib/soroban"
 
 interface WithdrawModalProps {
   isOpen: boolean
@@ -55,6 +54,7 @@ export function WithdrawModal({
 
     try {
       if (contractAddress && address) {
+        const { withdrawFromCampaign } = await import("@/lib/soroban")
         await withdrawFromCampaign(contractAddress, address)
       } else {
         // Fallback simulation for demo/mock campaigns without a deployed contract address
@@ -70,7 +70,7 @@ export function WithdrawModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = formatContractError(err)
+      const message = err instanceof Error ? err.message : String(err)
       setErrorMessage(message || "Withdrawal transaction failed or was rejected.")
     }
   }

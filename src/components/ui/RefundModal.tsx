@@ -8,7 +8,6 @@ import { useWallet } from "@/context/WalletContext"
 import { useTranslations, useLocale } from "next-intl"
 import { formatXlm } from "@/lib/format"
 import { useDialogA11y } from "@/lib/useDialogA11y"
-import { claimCampaignRefund, formatContractError } from "@/lib/soroban"
 
 interface RefundModalProps {
   isOpen: boolean
@@ -44,6 +43,7 @@ export function RefundModal({
 
     try {
       if (contractAddress) {
+        const { claimCampaignRefund } = await import("@/lib/soroban")
         await claimCampaignRefund(contractAddress, address)
       } else {
         // Fallback simulation for demo/mock campaigns without a deployed contract address
@@ -56,7 +56,7 @@ export function RefundModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = formatContractError(err)
+      const message = err instanceof Error ? err.message : String(err)
       setErrorMessage(message || t("error_fallback"))
     }
   }

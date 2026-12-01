@@ -8,9 +8,6 @@ import { ProgressBar } from "@/components/ui/ProgressBar"
 import { CountdownTimer } from "@/components/ui/CountdownTimer"
 import { GracePeriodCountdown } from "@/components/ui/GracePeriodCountdown"
 import { Button } from "@/components/ui/button"
-import { PledgeModal } from "@/components/ui/PledgeModal"
-import { RefundModal } from "@/components/ui/RefundModal"
-import { WithdrawModal } from "@/components/ui/WithdrawModal"
 import { VirtualizedCampaignGrid } from "@/components/VirtualizedCampaignGrid"
 import type { Campaign } from "@/lib/soroban"
 import { useWallet } from "@/context/WalletContext"
@@ -38,6 +35,21 @@ async function loadCampaigns(walletAddress?: string | null): Promise<Campaign[]>
 // on every initial page load.
 const ActivityFeed = dynamic(
   () => import("@/components/ui/ActivityFeed").then((m) => m.ActivityFeed),
+  { ssr: false }
+)
+
+const PledgeModal = dynamic(
+  () => import("@/components/ui/PledgeModal").then((m) => m.PledgeModal),
+  { ssr: false }
+)
+
+const RefundModal = dynamic(
+  () => import("@/components/ui/RefundModal").then((m) => m.RefundModal),
+  { ssr: false }
+)
+
+const WithdrawModal = dynamic(
+  () => import("@/components/ui/WithdrawModal").then((m) => m.WithdrawModal),
   { ssr: false }
 )
 

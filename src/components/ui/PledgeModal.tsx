@@ -10,7 +10,6 @@ import { useKycGate } from "@/hooks/useKycGate"
 import { KycVerificationPanel } from "@/components/kyc/KycVerificationPanel"
 import type { KycConfig } from "@/lib/kyc/types"
 import { useDialogA11y } from "@/lib/useDialogA11y"
-import { contributeToCampaign, formatContractError } from "@/lib/soroban"
 
 interface PledgeModalProps {
   isOpen: boolean
@@ -73,6 +72,7 @@ export function PledgeModal({
 
     try {
       if (contractAddress) {
+        const { contributeToCampaign } = await import("@/lib/soroban")
         await contributeToCampaign(contractAddress, address, pledgeAmount)
       } else {
         // Fallback simulation for demo/mock campaigns without a deployed contract address
@@ -86,7 +86,7 @@ export function PledgeModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const msg = formatContractError(err)
+      const msg = err instanceof Error ? err.message : String(err)
       setErrorMessage(msg || "Transaction failed or rejected.")
     }
   }
