@@ -10,11 +10,14 @@ import { useKycGate } from "@/hooks/useKycGate"
 import { KycVerificationPanel } from "@/components/kyc/KycVerificationPanel"
 import type { KycConfig } from "@/lib/kyc/types"
 import { useDialogA11y } from "@/lib/useDialogA11y"
+import { contributeToCampaign, formatContractError } from "@/lib/soroban"
 
 interface PledgeModalProps {
   isOpen: boolean
   onClose: () => void
   campaignTitle: string
+  /** On-chain Soroban crowdfund contract address. When omitted, falls back to simulated pledge flow. */
+  contractAddress?: string
   /** Optional pledge-context hints for the KYC gate. Absent by default — the gate stays inert without them. */
   jurisdiction?: string
   campaignType?: string
@@ -28,6 +31,7 @@ export function PledgeModal({
   isOpen,
   onClose,
   campaignTitle,
+  contractAddress,
   jurisdiction,
   campaignType,
   kycConfig,
@@ -68,8 +72,12 @@ export function PledgeModal({
     setTxState("processing")
 
     try {
-      // Simulate Freighter transaction signing delay
-      await new Promise((resolve) => setTimeout(resolve, 2500))
+      if (contractAddress) {
+        await contributeToCampaign(contractAddress, address, pledgeAmount)
+      } else {
+        // Fallback simulation for demo/mock campaigns without a deployed contract address
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+      }
       setTxState("success")
       // Reset state and close modal after success
       setTimeout(() => {
@@ -78,7 +86,7 @@ export function PledgeModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const msg = err instanceof Error ? err.message : String(err)
+      const msg = formatContractError(err)
       setErrorMessage(msg || "Transaction failed or rejected.")
     }
   }

@@ -410,12 +410,14 @@ export default function Home() {
         isOpen={!!selectedCampaign}
         onClose={closePledgeModal}
         campaignTitle={selectedCampaign || ""}
+        contractAddress={campaigns.find((c) => c.title === selectedCampaign)?.contractAddress}
       />
       <RefundModal
         key={refundModalKey}
         isOpen={!!selectedRefundCampaign}
         onClose={closeRefundModal}
         campaignTitle={selectedRefundCampaign?.title || ""}
+        contractAddress={selectedRefundCampaign?.contractAddress}
         pledgedAmount={selectedRefundCampaign?.raised}
       />
       <WithdrawModal
@@ -423,6 +425,7 @@ export default function Home() {
         isOpen={!!selectedWithdrawCampaign}
         onClose={closeWithdrawModal}
         campaignTitle={selectedWithdrawCampaign?.title || ""}
+        contractAddress={selectedWithdrawCampaign?.contractAddress}
         remainingBalance={selectedWithdrawCampaign ? getRemainingBalance(selectedWithdrawCampaign) : 0}
         onWithdrawSuccess={(amount) => {
           if (selectedWithdrawCampaign) {

@@ -6,11 +6,14 @@ import { X, CheckCircle2, AlertCircle, Loader2, Landmark } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useWallet } from "@/context/WalletContext"
 import { splitWithdrawal, getMaxSingleWithdrawalFromRemaining, PLATFORM_FEE_BPS } from "@/lib/withdrawal"
+import { withdrawFromCampaign, formatContractError } from "@/lib/soroban"
 
 interface WithdrawModalProps {
   isOpen: boolean
   onClose: () => void
   campaignTitle: string
+  /** On-chain Soroban crowdfund contract address. When omitted, falls back to simulated withdrawal flow. */
+  contractAddress?: string
   /** Remaining balance not yet withdrawn, minus any prior withdrawals. */
   remainingBalance: number
   onWithdrawSuccess: (amount: number) => void
@@ -22,6 +25,7 @@ export function WithdrawModal({
   isOpen,
   onClose,
   campaignTitle,
+  contractAddress,
   remainingBalance,
   onWithdrawSuccess,
 }: WithdrawModalProps) {
@@ -50,8 +54,12 @@ export function WithdrawModal({
     setTxState("processing")
 
     try {
-      // Simulate Freighter transaction signing for withdrawal
-      await new Promise((resolve) => setTimeout(resolve, 2500))
+      if (contractAddress && address) {
+        await withdrawFromCampaign(contractAddress, address)
+      } else {
+        // Fallback simulation for demo/mock campaigns without a deployed contract address
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+      }
 
       setTxState("success")
       onWithdrawSuccess(numericAmount)
@@ -62,7 +70,7 @@ export function WithdrawModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = err instanceof Error ? err.message : String(err)
+      const message = formatContractError(err)
       setErrorMessage(message || "Withdrawal transaction failed or was rejected.")
     }
   }

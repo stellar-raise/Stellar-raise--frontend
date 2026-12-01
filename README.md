@@ -8,7 +8,9 @@
 
 A decentralized crowdfunding platform frontend built on the [Stellar](https://stellar.org/) network using [Next.js](https://nextjs.org/) (App Router), React 19, TypeScript, and Soroban smart contracts.
 
-> **Companion Repository:** The Rust/Soroban smart contracts live at [`stellar-raise/stellar-raise-contracts`](https://github.com/stellar-raise/stellar-raise-contracts).
+> **Companion Repositories:**
+> - Smart Contracts: [`stellar-raise/stellar-raise-contracts`](https://github.com/stellar-raise/stellar-raise-contracts)
+> - TypeScript SDK: [`stellar-raise/stellar-raise-sdk`](https://github.com/stellar-raise/stellar-raise-sdk) (`@stellar-raise/sdk`)
 
 ---
 
@@ -56,7 +58,7 @@ The Stellar Raise Interface lets backers discover, filter, and fund campaigns on
 
 - **Framework:** Next.js `16.1.6` (App Router), React `19.2.3`, TypeScript `5`
 - **Styling & UI:** Tailwind CSS `v4`, Radix UI (`@radix-ui/react-slot`), Framer Motion, Lucide React, `qrcode.react`
-- **Blockchain:** `@stellar/stellar-sdk` `16.0.1`, `@stellar/freighter-api` `6.0.1`
+- **Blockchain:** `@stellar-raise/sdk`, `@stellar/stellar-sdk` `16.0.1`, `@stellar/freighter-api` `6.0.1`
 - **i18n:** `next-intl` `4.13.2`
 - **Testing & Quality:** Vitest `2.1.8`, React Testing Library, ESLint `9`, Husky + Commitlint, Semantic Release
 

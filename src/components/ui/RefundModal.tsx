@@ -8,11 +8,14 @@ import { useWallet } from "@/context/WalletContext"
 import { useTranslations, useLocale } from "next-intl"
 import { formatXlm } from "@/lib/format"
 import { useDialogA11y } from "@/lib/useDialogA11y"
+import { claimCampaignRefund, formatContractError } from "@/lib/soroban"
 
 interface RefundModalProps {
   isOpen: boolean
   onClose: () => void
   campaignTitle: string
+  /** On-chain Soroban crowdfund contract address. When omitted, falls back to simulated refund flow. */
+  contractAddress?: string
   pledgedAmount?: number
 }
 
@@ -22,6 +25,7 @@ export function RefundModal({
   isOpen,
   onClose,
   campaignTitle,
+  contractAddress,
   pledgedAmount,
 }: RefundModalProps) {
   const { address, connect } = useWallet()
@@ -39,8 +43,12 @@ export function RefundModal({
     setTxState("processing")
 
     try {
-      // Simulate Freighter transaction signing for refund
-      await new Promise((resolve) => setTimeout(resolve, 2500))
+      if (contractAddress) {
+        await claimCampaignRefund(contractAddress, address)
+      } else {
+        // Fallback simulation for demo/mock campaigns without a deployed contract address
+        await new Promise((resolve) => setTimeout(resolve, 2500))
+      }
       setTxState("success")
       setTimeout(() => {
         setTxState("idle")
@@ -48,7 +56,7 @@ export function RefundModal({
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = err instanceof Error ? err.message : String(err)
+      const message = formatContractError(err)
       setErrorMessage(message || t("error_fallback"))
     }
   }

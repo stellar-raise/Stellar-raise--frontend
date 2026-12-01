@@ -1,11 +1,17 @@
+import freighter from "@stellar/freighter-api"
 import {
-  Contract,
-  rpc,
-  scValToNative,
-  TransactionBuilder,
-  BASE_FEE,
-} from "@stellar/stellar-sdk"
+  CONTRACT_ERROR_MESSAGES,
+  ContractErrorCode,
+  ContractInvocationError,
+  CrowdfundClient,
+  FactoryClient,
+  SorobanClient,
+  fromTokenUnits,
+  toTokenUnits,
+} from "@stellar-raise/sdk"
 import { isFlagEnabled } from "@/lib/feature-flags"
+
+export { ContractErrorCode, ContractInvocationError }
 
 export interface Campaign {
   id: string
@@ -49,6 +55,73 @@ function getContractId(): string {
   return id
 }
 
+export function createSorobanClient(): SorobanClient {
+  return new SorobanClient({
+    network: "testnet",
+    rpcUrl: getRpcUrl(),
+    networkPassphrase: process.env.NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE || undefined,
+  })
+}
+
+async function signWithFreighter(
+  xdr: string,
+  { networkPassphrase }: { networkPassphrase: string }
+): Promise<string> {
+  const result = await freighter.signTransaction(xdr, { networkPassphrase })
+  if (result.error) {
+    throw new Error(result.error)
+  }
+  return result.signedTxXdr
+}
+
+/**
+ * Formats an unknown error (including `ContractInvocationError` from `@stellar-raise/sdk`)
+ * into a human-readable string suitable for modal error states.
+ */
+export function formatContractError(err: unknown): string {
+  if (err instanceof ContractInvocationError) {
+    if (err.code !== undefined && err.code in CONTRACT_ERROR_MESSAGES) {
+      return CONTRACT_ERROR_MESSAGES[err.code]
+    }
+    return err.message
+  }
+  return err instanceof Error ? err.message : String(err)
+}
+
+export async function contributeToCampaign(
+  contractAddress: string,
+  contributor: string,
+  amountXlm: string | number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildContributeTx(
+    contributor,
+    toTokenUnits(amountXlm)
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function withdrawFromCampaign(
+  contractAddress: string,
+  creator: string
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildWithdrawTx(creator)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function claimCampaignRefund(
+  contractAddress: string,
+  contributor: string
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildRefundSingleTx(contributor)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
 interface RawCampaign {
   title: string
   description: string
@@ -64,94 +137,38 @@ interface RawCampaign {
 }
 
 /**
- * Minimal Account class for creating TransactionBuilder instances
- * for read-only (simulate-only) contract calls without requiring
- * a real user wallet.
- */
-class DummyAccount {
-  private _accountId: string
-
-  constructor(accountId: string) {
-    this._accountId = accountId
-  }
-
-  accountId(): string {
-    return this._accountId
-  }
-
-  sequenceNumber(): string {
-    return "0"
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  incrementSequenceNumber(): void {
-    // no-op for simulated transactions
-  }
-}
-
-/**
- * Fetches all campaigns from the deployed Soroban crowdfunding contract.
- *
- * Uses the **legacy** `simulateTransaction` flow (deprecated RPC path).
- * Kept for backward compatibility during the indexer-migration rollout.
+ * Fetches active campaigns from the deployed Soroban factory & crowdfund contracts
+ * using `@stellar-raise/sdk` (`FactoryClient` + `CrowdfundClient`).
  */
 async function getCampaignsLegacy(): Promise<Campaign[]> {
-  const rpcUrl = getRpcUrl()
-  const contractId = getContractId()
+  const factoryId = getContractId()
+  const client = createSorobanClient()
+  const factory = new FactoryClient(factoryId, client)
 
-  const server = new rpc.Server(rpcUrl)
-  const contract = new Contract(contractId)
+  const addresses = await factory.activeCampaignsPage(0, 50)
 
-  // Build the "get_campaigns" operation with no arguments
-  const operation = contract.call("get_campaigns")
+  const campaigns = await Promise.all(
+    addresses.map(async (contractAddress, index): Promise<Campaign> => {
+      const crowdfund = new CrowdfundClient(contractAddress, client)
+      const [stats, title, description, deadline] = await Promise.all([
+        crowdfund.getStats(),
+        crowdfund.title(),
+        crowdfund.description(),
+        crowdfund.deadline(),
+      ])
 
-  // Get the network passphrase dynamically
-  const network = await server.getNetwork()
-  const networkPassphrase = network.passphrase
-
-  // Use a dummy account for read-only simulation
-  const source = new DummyAccount(
-    "GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF"
+      return {
+        id: String(index + 1),
+        title,
+        description,
+        raised: Number(fromTokenUnits(stats.total_raised)),
+        goal: Number(fromTokenUnits(stats.goal)),
+        deadline: new Date(Number(deadline) * 1000).toISOString(),
+        image: "",
+        contractAddress,
+      }
+    })
   )
-
-  // Build the transaction containing the contract call
-  const tx = new TransactionBuilder(source, {
-    fee: BASE_FEE,
-    networkPassphrase,
-  })
-    .setTimeout(30)
-    .addOperation(operation)
-    .build()
-
-  // Simulate the contract call
-  const result = await server.simulateTransaction(tx)
-
-  if (
-    rpc.Api.isSimulationError(result) ||
-    !result.result ||
-    !result.result.retval
-  ) {
-    throw new Error(
-      "Failed to fetch campaigns from the Soroban contract. The contract may not be deployed or the network is unreachable."
-    )
-  }
-
-  // Convert the ScVal result back to native JS values
-  const rawCampaigns = scValToNative(result.result.retval) as RawCampaign[]
-
-  const campaigns: Campaign[] = rawCampaigns.map((raw, index) => ({
-    id: String(index + 1),
-    title: raw.title,
-    description: raw.description,
-    raised: Number(raw.raised),
-    goal: Number(raw.goal),
-    deadline: new Date(Number(raw.deadline) * 1000).toISOString(),
-    image: raw.image || "",
-    contractAddress: raw.contract_address,
-    owner: raw.owner,
-    fundedAt: raw.fundedAt ? new Date(Number(raw.fundedAt) * 1000).toISOString() : undefined,
-    withdrawnAmount: raw.withdrawnAmount ? Number(raw.withdrawnAmount) : 0,
-  }))
 
   return campaigns
 }
@@ -161,7 +178,7 @@ async function getCampaignsLegacy(): Promise<Campaign[]> {
  *
  * This is the Issue-49 migration path. It calls a Soroban indexer
  * endpoint (via NEXT_PUBLIC_INDEXER_URL) that returns pre-processed
- * campaign data, avoiding the deprecated `simulateTransaction` flow.
+ * campaign data, avoiding direct RPC simulation.
  *
  * Exposed as a separate function so it can be A/B tested behind the
  * "indexer-migration" feature flag.
@@ -204,12 +221,12 @@ export async function getCampaignsFromIndexer(): Promise<Campaign[]> {
 }
 
 /**
- * Fetches all campaigns from the deployed Soroban crowdfunding contract.
+ * Fetches all campaigns from the deployed Soroban crowdfunding contracts.
  *
  * Automatically selects the data-fetching strategy based on the
  * `indexer-migration` feature flag:
  * - **Flag enabled:** uses the new indexer endpoint (Issue 49).
- * - **Flag disabled:** uses the legacy `simulateTransaction` RPC path.
+ * - **Flag disabled:** uses `@stellar-raise/sdk` (`FactoryClient` + `CrowdfundClient`).
  *
  * @param walletAddress - Optional wallet address used for percentage-rollout
  *                        bucketing so the same user sees a consistent path.
@@ -224,9 +241,9 @@ export async function getCampaigns(
       return await getCampaignsFromIndexer()
     } catch (err) {
       // If the indexer path fails during rollout, degrade gracefully
-      // to the legacy path rather than breaking the page for the user.
+      // to the RPC path rather than breaking the page for the user.
       console.warn(
-        "[FeatureFlag] indexer-migration: indexer fetch failed, falling back to legacy RPC.",
+        "[FeatureFlag] indexer-migration: indexer fetch failed, falling back to RPC.",
         err
       )
     }
@@ -234,4 +251,3 @@ export async function getCampaigns(
 
   return getCampaignsLegacy()
 }
-
