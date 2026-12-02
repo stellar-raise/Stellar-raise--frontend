@@ -243,7 +243,7 @@ export default function Home() {
             ) : isFunded ? (
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-foreground/60">Withdrawal status</span>
+                  <span className="text-foreground/60">{t("withdrawal_status")}</span>
                   <span
                     className={
                       withdrawalState === "full"
@@ -254,17 +254,17 @@ export default function Home() {
                     }
                   >
                     {withdrawalState === "full"
-                      ? "Fully withdrawn"
+                      ? t("fully_withdrawn")
                       : withdrawalState === "partial"
-                      ? `Partially withdrawn (${(campaign.withdrawnAmount ?? 0).toLocaleString()} of ${campaign.raised.toLocaleString()} XLM)`
-                      : "Not withdrawn"}
+                      ? `${t("partially_withdrawn")} (${(campaign.withdrawnAmount ?? 0).toLocaleString()} / ${campaign.raised.toLocaleString()} XLM)`
+                      : t("not_withdrawn")}
                   </span>
                 </div>
 
                 {isOwner ? (
                   withdrawalState === "full" ? (
                     <Button className="w-full font-bold" variant="secondary" disabled>
-                      Fully Withdrawn
+                      {t("fully_withdrawn")}
                     </Button>
                   ) : (
                     <GracePeriodCountdown
@@ -303,12 +303,12 @@ export default function Home() {
                 {expandedFeeds.has(campaign.id) ? (
                   <>
                     <ChevronUp className="w-3 h-3" aria-hidden="true" />
-                    Hide activity
+                    {t("hide_activity")}
                   </>
                 ) : (
                   <>
                     <ChevronDown className="w-3 h-3" aria-hidden="true" />
-                    Live activity
+                    {t("live_activity")}
                   </>
                 )}
               </button>

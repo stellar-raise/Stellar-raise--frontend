@@ -6,6 +6,7 @@ import { QRCodeSVG } from "qrcode.react"
 import { X, Loader2, CheckCircle2, AlertCircle, ExternalLink } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useWallet } from "@/context/WalletContext"
+import { useDialogA11y } from "@/lib/useDialogA11y"
 import {
   MOBILE_WALLET_OPTIONS,
   createSession,
@@ -79,6 +80,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
     setState("waiting")
   }
 
+  const containerRef = useDialogA11y(isOpen, handleClose)
   const connectUri = session ? buildConnectUri(session) : ""
 
   return (
@@ -95,13 +97,20 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
 
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
             <motion.div
+              ref={containerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="mobile-connect-modal-title"
+              tabIndex={-1}
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="w-full max-w-md bg-card border border-card-border rounded-2xl shadow-2xl p-6 pointer-events-auto"
+              className="w-full max-w-md bg-card border border-card-border rounded-2xl shadow-2xl p-6 pointer-events-auto focus:outline-none"
             >
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-xl font-bold text-foreground">Connect Mobile Wallet</h2>
+                <h2 id="mobile-connect-modal-title" className="text-xl font-bold text-foreground">
+                  Connect Mobile Wallet
+                </h2>
                 <Button
                   variant="ghost"
                   size="icon"

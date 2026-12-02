@@ -26,7 +26,13 @@
     "failed_badge": "فشل",
     "loading_error_title": "فشل تحميل الحملات",
     "loading_error_retry": "حاول مرة أخرى",
-    "loading_error_fallback": "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً."
+    "loading_error_fallback": "حدث خطأ غير متوقع. يرجى المحاولة لاحقاً.",
+    "withdrawal_status": "حالة السحب",
+    "fully_withdrawn": "تم السحب بالكامل",
+    "partially_withdrawn": "تم السحب جزئياً",
+    "not_withdrawn": "لم يتم السحب",
+    "live_activity": "النشاط المباشر",
+    "hide_activity": "إخفاء النشاط"
   },
   "PledgeModal": {
     "title": "دعم المشروع",
@@ -71,6 +77,27 @@
     "hours": "{count}س",
     "minutes": "{count}د",
     "opens_in": "يفتح السحب خلال {days} {hours} {minutes}",
-    "aria_label": "يفتح السحب خلال {days} أيام، {hours} ساعات، {minutes} دقائق"
+    "aria_label": "يفتح السحب خلال {days} أيام، {hours} ساعات، {minutes} دقائق",
+    "withdraw_funds": "سحب الأموال"
+  },
+  "WithdrawModal": {
+    "title": "سحب الأموال",
+    "close_label": "إغلاق نافذة السحب",
+    "success_title": "تم السحب بنجاح!",
+    "success_message": "تم إرسال {amount} XLM من {campaign} إلى محفظتك.",
+    "error_title": "فشل السحب",
+    "try_again": "حاول مرة أخرى",
+    "cap_notice": "يمكن سحب ما يصل إلى {max} XLM في هذه المعاملة ({remaining} XLM متبقي إجمالاً). يُطبق حد لكل معاملة حتى تكتمل موافقة التوقيع المتعدد.",
+    "amount_label": "المبلغ المطلوب سحبه (XLM)",
+    "gross_amount": "المبلغ الإجمالي",
+    "platform_fee": "رسوم المنصة ({rate}%)",
+    "you_receive": "المبلغ المستلم",
+    "wallet_notice": "سيؤدي المتابعة إلى بدء معاملة سحب من {campaign} إلى",
+    "wallet_fallback": "محفظتك",
+    "confirming": "جارٍ التأكيد في المحفظة…",
+    "confirm_withdrawal": "تأكيد السحب",
+    "connect_required": "قم بربط محفظتك لسحب الأموال.",
+    "invalid_amount": "أدخل مبلغاً يصل إلى {max} XLM.",
+    "error_fallback": "فشلت معاملة السحب أو تم رفضها."
   }
 }

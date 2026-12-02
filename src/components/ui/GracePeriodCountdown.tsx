@@ -51,7 +51,7 @@ export function GracePeriodCountdown({
       disabled={remainingBalance <= 0}
       onClick={onWithdraw}
     >
-      Withdraw Funds
+      {t("withdraw_funds")}
     </Button>
   )
 }

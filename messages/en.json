@@ -26,7 +26,13 @@
     "failed_badge": "Failed",
     "loading_error_title": "Failed to Load Campaigns",
     "loading_error_retry": "Try Again",
-    "loading_error_fallback": "An unexpected error occurred. Please try again later."
+    "loading_error_fallback": "An unexpected error occurred. Please try again later.",
+    "withdrawal_status": "Withdrawal status",
+    "fully_withdrawn": "Fully withdrawn",
+    "partially_withdrawn": "Partially withdrawn",
+    "not_withdrawn": "Not withdrawn",
+    "live_activity": "Live activity",
+    "hide_activity": "Hide activity"
   },
   "PledgeModal": {
     "title": "Backing Project",
@@ -71,6 +77,27 @@
     "hours": "{count}h",
     "minutes": "{count}m",
     "opens_in": "Opens in {days} {hours} {minutes}",
-    "aria_label": "Withdrawal opens in {days} days, {hours} hours, {minutes} minutes"
+    "aria_label": "Withdrawal opens in {days} days, {hours} hours, {minutes} minutes",
+    "withdraw_funds": "Withdraw Funds"
+  },
+  "WithdrawModal": {
+    "title": "Withdraw Funds",
+    "close_label": "Close withdraw modal",
+    "success_title": "Withdrawal Successful!",
+    "success_message": "{amount} XLM from {campaign} has been sent to your wallet.",
+    "error_title": "Withdrawal Failed",
+    "try_again": "Try Again",
+    "cap_notice": "Up to {max} XLM is withdrawable in this transaction ({remaining} XLM remaining overall). A per-transaction cap applies until full multisig approval is in place.",
+    "amount_label": "Amount to Withdraw (XLM)",
+    "gross_amount": "Gross amount",
+    "platform_fee": "Platform fee ({rate}%)",
+    "you_receive": "You receive",
+    "wallet_notice": "Proceeding will initiate a withdrawal transaction from {campaign} to",
+    "wallet_fallback": "your wallet",
+    "confirming": "Confirming in Wallet…",
+    "confirm_withdrawal": "Confirm Withdrawal",
+    "connect_required": "Connect your wallet to withdraw funds.",
+    "invalid_amount": "Enter an amount up to {max} XLM.",
+    "error_fallback": "Withdrawal transaction failed or was rejected."
   }
 }
