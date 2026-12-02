@@ -55,9 +55,28 @@ function getContractId(): string {
   return id
 }
 
+type SupportedNetwork = "testnet" | "mainnet" | "futurenet" | "local"
+
+export function inferStellarNetwork(): SupportedNetwork {
+  const explicit = process.env.NEXT_PUBLIC_STELLAR_NETWORK?.toLowerCase()
+  if (
+    explicit === "mainnet" ||
+    explicit === "futurenet" ||
+    explicit === "testnet" ||
+    explicit === "local"
+  ) {
+    return explicit
+  }
+  const passphrase = process.env.NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE ?? ""
+  if (passphrase.includes("Public Global Stellar Network")) return "mainnet"
+  if (passphrase.includes("Test SDF Future Network")) return "futurenet"
+  if (passphrase.includes("Standalone Network")) return "local"
+  return "testnet"
+}
+
 export function createSorobanClient(): SorobanClient {
   return new SorobanClient({
-    network: "testnet",
+    network: inferStellarNetwork(),
     rpcUrl: getRpcUrl(),
     networkPassphrase: process.env.NEXT_PUBLIC_STELLAR_NETWORK_PASSPHRASE || undefined,
   })
@@ -122,6 +141,16 @@ export async function claimCampaignRefund(
   return client.signAndSubmit(builtTx, signWithFreighter)
 }
 
+export async function getUserContribution(
+  contractAddress: string,
+  contributor: string
+): Promise<number> {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const raw = await crowdfund.contribution(contributor)
+  return Number(fromTokenUnits(raw))
+}
+
 interface RawCampaign {
   title: string
   description: string
@@ -145,7 +174,13 @@ async function getCampaignsLegacy(): Promise<Campaign[]> {
   const client = createSorobanClient()
   const factory = new FactoryClient(factoryId, client)
 
-  const addresses = await factory.activeCampaignsPage(0, 50)
+  const PAGE_SIZE = 50
+  const addresses: string[] = []
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const page = await factory.activeCampaignsPage(offset, PAGE_SIZE)
+    addresses.push(...page)
+    if (page.length < PAGE_SIZE) break
+  }
 
   const campaigns = await Promise.all(
     addresses.map(async (contractAddress, index): Promise<Campaign> => {
@@ -215,6 +250,14 @@ export async function getCampaignsFromIndexer(): Promise<Campaign[]> {
     goal: Number(raw.goal),
     deadline: new Date(Number(raw.deadline) * 1000).toISOString(),
     image: raw.image || "",
+    contractAddress: raw.contract_address,
+    owner: raw.owner,
+    fundedAt:
+      raw.fundedAt !== undefined
+        ? new Date(Number(raw.fundedAt) * 1000).toISOString()
+        : undefined,
+    withdrawnAmount:
+      raw.withdrawnAmount !== undefined ? Number(raw.withdrawnAmount) : undefined,
   }))
 
   return campaigns

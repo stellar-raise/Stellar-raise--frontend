@@ -48,6 +48,13 @@ const challengeStore = new Map<string, ChallengeRecord>()
  * MUST be signed verbatim by the wallet.
  */
 export function issueChallenge(address: string): AuthChallenge {
+  const now = Date.now()
+  for (const [key, rec] of challengeStore.entries()) {
+    if (now - rec.issuedAt > rec.ttlSeconds * 1000) {
+      challengeStore.delete(key)
+    }
+  }
+
   const nonce = crypto.randomBytes(16).toString("hex")
   const issuedAt = new Date().toISOString()
   const ttlSeconds = DEFAULT_TTL_SECONDS
@@ -95,13 +102,17 @@ export async function verifyChallenge(
   let valid = false
   try {
     const keypair = Keypair.fromPublicKey(address)
-    // Verify against the *exact* message the client was asked to sign,
-    // not the nonce or any subset of the message — defends against
-    // signature malleability and partial-message forgery.
-    const messageBytes = Buffer.from(record.message, "utf-8")
-    // Freighter returns base64-encoded ed25519 signature.
+    // Verify against SEP-0053 ("Stellar Signed Message:\n" + message, SHA-256)
+    // used by Freighter's signMessage, with raw UTF-8 fallback for legacy signers.
     const signatureBytes = Buffer.from(signedMessageB64, "base64")
-    valid = keypair.verify(messageBytes, signatureBytes)
+    const sep53Digest = crypto
+      .createHash("sha256")
+      .update(`Stellar Signed Message:\n${record.message}`, "utf-8")
+      .digest()
+    const rawBytes = Buffer.from(record.message, "utf-8")
+    valid =
+      keypair.verify(sep53Digest, signatureBytes) ||
+      keypair.verify(rawBytes, signatureBytes)
   } catch {
     valid = false
   }

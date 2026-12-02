@@ -188,4 +188,16 @@ describe("owner-auth: input validation", () => {
     )
     expect(good.ok).toBe(true)
   })
+
+  it("verifies a SEP-0053 SHA-256 prefixed signature", async () => {
+    const kp = freshKeypair()
+    const challenge = issueChallenge(kp.publicKey())
+    const sep53Digest = crypto
+      .createHash("sha256")
+      .update(`Stellar Signed Message:\n${challenge.message}`, "utf-8")
+      .digest()
+    const sep53Sig = kp.sign(sep53Digest).toString("base64")
+    const result = await verifyChallenge(kp.publicKey(), sep53Sig)
+    expect(result.ok).toBe(true)
+  })
 })

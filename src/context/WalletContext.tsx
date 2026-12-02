@@ -1,6 +1,6 @@
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from "react"
+import React, { createContext, useContext, useState, useEffect, useSyncExternalStore } from "react"
 import freighter from "@stellar/freighter-api"
 
 interface WalletContextType {
@@ -28,7 +28,11 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
   const [isConnecting, setIsConnecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [extensionAvailable, setExtensionAvailable] = useState<boolean | null>(null)
-  const [isMobile] = useState<boolean>(detectIsMobile)
+  const isMobile = useSyncExternalStore(
+    () => () => {},
+    detectIsMobile,
+    () => false
+  )
 
   useEffect(() => {
     const checkConnection = async () => {
@@ -63,16 +67,10 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
       }
 
       const access = await freighter.requestAccess()
-      if (access) {
-        const pubKey = await freighter.getAddress()
-        if (pubKey.address) {
-          setAddress(pubKey.address)
-        } else if (pubKey.error) {
-          throw new Error(pubKey.error)
-        }
-      } else {
-        throw new Error("User denied access.")
+      if (access.error || !access.address) {
+        throw new Error(access.error || "User denied access.")
       }
+      setAddress(access.address)
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err)
       setError(errorMessage || "Failed to connect to Freighter")

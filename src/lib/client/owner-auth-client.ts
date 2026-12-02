@@ -59,14 +59,14 @@ export async function signChallenge(
 ): Promise<{ ok: true; signature: string } | { ok: false; error: string }> {
   try {
     const connected = await freighter.isConnected()
-    if (!connected) {
+    if (!connected.isConnected) {
       return { ok: false, error: "Freighter wallet is not installed." }
     }
     const allowed = await freighter.isAllowed()
-    if (!allowed) {
+    if (!allowed.isAllowed) {
       const access = await freighter.requestAccess()
-      if (!access) {
-        return { ok: false, error: "Freighter access was denied." }
+      if (access.error || !access.address) {
+        return { ok: false, error: access.error || "Freighter access was denied." }
       }
     }
     // `networkPassphrase` is required by Freighter v6 so it knows which
