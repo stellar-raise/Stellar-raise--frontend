@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, CheckCircle2, AlertCircle, Loader2, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -32,6 +32,13 @@ export function RefundModal({
   const locale = useLocale()
   const [txState, setTxState] = useState<TxState>("idle")
   const [errorMessage, setErrorMessage] = useState<string>("")
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    }
+  }, [])
 
   const handleClaimRefund = async () => {
     if (!address) {
@@ -50,19 +57,24 @@ export function RefundModal({
         await new Promise((resolve) => setTimeout(resolve, 2500))
       }
       setTxState("success")
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = setTimeout(() => {
         setTxState("idle")
         onClose()
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = err instanceof Error ? err.message : String(err)
-      setErrorMessage(message || t("error_fallback"))
+      const { formatContractError } = await import("@/lib/soroban")
+      setErrorMessage(formatContractError(err) || t("error_fallback"))
     }
   }
 
   const handleClose = () => {
     if (txState === "processing") return
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
     setTxState("idle")
     onClose()
   }

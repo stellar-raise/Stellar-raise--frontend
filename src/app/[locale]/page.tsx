@@ -81,9 +81,10 @@ export default function Home() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedCampaign, setSelectedCampaign] = useState<string | null>(null)
+  const [selectedPledgeCampaign, setSelectedPledgeCampaign] = useState<Campaign | null>(null)
   const [pledgeModalKey, setPledgeModalKey] = useState(0)
   const [selectedRefundCampaign, setSelectedRefundCampaign] = useState<Campaign | null>(null)
+  const [refundAmount, setRefundAmount] = useState<number | undefined>(undefined)
   const [refundModalKey, setRefundModalKey] = useState(0)
   const [selectedWithdrawCampaign, setSelectedWithdrawCampaign] = useState<Campaign | null>(null)
   const [withdrawModalKey, setWithdrawModalKey] = useState(0)
@@ -127,17 +128,24 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
 
-  const handlePledgeClick = (title: string) => {
-    setSelectedCampaign(title)
+  const handlePledgeClick = (campaign: Campaign) => {
+    setSelectedPledgeCampaign(campaign)
     setPledgeModalKey((k) => k + 1)
   }
 
   const closePledgeModal = () => {
-    setSelectedCampaign(null)
+    setSelectedPledgeCampaign(null)
   }
 
   const closeRefundModal = () => {
     setSelectedRefundCampaign(null)
+    setRefundAmount(undefined)
+  }
+
+  const handlePledgeSuccess = (campaignId: string, amount: number) => {
+    setCampaigns((prev) =>
+      prev.map((c) => (c.id === campaignId ? { ...c, raised: c.raised + amount } : c))
+    )
   }
 
   const closeWithdrawModal = () => {
@@ -155,27 +163,31 @@ export default function Home() {
   }
 
   const renderCampaignCard = (campaign: Campaign) => {
-    const progress = (campaign.raised / campaign.goal) * 100
+    const progress =
+      campaign.goal > 0 ? Math.min(100, (campaign.raised / campaign.goal) * 100) : 0
     const isFunded = progress >= 100
     const isFailed = !isFunded && new Date(campaign.deadline) < new Date()
 
-    // Owner not yet returned by the contract (see Campaign.owner) —
-    // fall back to treating the connected wallet as owner so the
-    // withdrawal flow is testable ahead of that contract support.
-    const isOwner = campaign.owner ? address === campaign.owner : !!address
+    const isOwner = Boolean(campaign.owner && address && address === campaign.owner)
     const remainingBalance = getRemainingBalance(campaign)
     const withdrawalState = getWithdrawalState(campaign)
     const effectiveCampaign = withMockFundedAt(campaign, address)
 
     return (
       <div className="group flex flex-col bg-card border border-card-border rounded-2xl overflow-hidden hover:shadow-2xl hover:shadow-primary/10 transition-all duration-300 transform hover:-translate-y-1">
-        <div className="relative h-48 overflow-hidden">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={campaign.image}
-            alt={campaign.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          />
+        <div className="relative h-48 overflow-hidden bg-gradient-to-br from-primary/15 via-card to-accent/15">
+          {campaign.image ? (
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img
+              src={campaign.image}
+              alt={campaign.title}
+              className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-foreground/30 text-sm font-medium px-4 text-center">
+              {campaign.title}
+            </div>
+          )}
           <div className="absolute top-3 end-3">
             <CountdownTimer deadline={campaign.deadline} />
           </div>
@@ -214,7 +226,16 @@ export default function Home() {
                 variant="destructive"
                 onClick={() => {
                   setSelectedRefundCampaign(campaign)
+                  setRefundAmount(undefined)
                   setRefundModalKey((k) => k + 1)
+                  if (campaign.contractAddress && address) {
+                    import("@/lib/soroban")
+                      .then(({ getUserContribution }) =>
+                        getUserContribution(campaign.contractAddress!, address)
+                      )
+                      .then(setRefundAmount)
+                      .catch(() => setRefundAmount(undefined))
+                  }
                 }}
               >
                 {t("claim_refund")}
@@ -265,7 +286,7 @@ export default function Home() {
               <Button
                 className="w-full font-bold"
                 variant="default"
-                onClick={() => handlePledgeClick(campaign.title)}
+                onClick={() => handlePledgeClick(campaign)}
               >
                 {t("pledge_now")}
               </Button>
@@ -419,10 +440,15 @@ export default function Home() {
 
       <PledgeModal
         key={pledgeModalKey}
-        isOpen={!!selectedCampaign}
+        isOpen={!!selectedPledgeCampaign}
         onClose={closePledgeModal}
-        campaignTitle={selectedCampaign || ""}
-        contractAddress={campaigns.find((c) => c.title === selectedCampaign)?.contractAddress}
+        campaignTitle={selectedPledgeCampaign?.title || ""}
+        contractAddress={selectedPledgeCampaign?.contractAddress}
+        onPledgeSuccess={(amount) => {
+          if (selectedPledgeCampaign) {
+            handlePledgeSuccess(selectedPledgeCampaign.id, amount)
+          }
+        }}
       />
       <RefundModal
         key={refundModalKey}
@@ -430,7 +456,7 @@ export default function Home() {
         onClose={closeRefundModal}
         campaignTitle={selectedRefundCampaign?.title || ""}
         contractAddress={selectedRefundCampaign?.contractAddress}
-        pledgedAmount={selectedRefundCampaign?.raised}
+        pledgedAmount={refundAmount}
       />
       <WithdrawModal
         key={withdrawModalKey}

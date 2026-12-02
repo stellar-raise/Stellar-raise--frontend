@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -22,6 +22,8 @@ interface PledgeModalProps {
   campaignType?: string
   /** Overrides for the KYC gate config (e.g. to enable it for this surface, or in tests). Off by default. */
   kycConfig?: Partial<KycConfig>
+  /** Optional callback invoked after a successful pledge. */
+  onPledgeSuccess?: (amount: number) => void
 }
 
 type TxState = "idle" | "processing" | "success" | "error"
@@ -34,6 +36,7 @@ export function PledgeModal({
   jurisdiction,
   campaignType,
   kycConfig,
+  onPledgeSuccess,
 }: PledgeModalProps) {
   const { address, connect } = useWallet()
   const t = useTranslations("PledgeModal")
@@ -41,6 +44,13 @@ export function PledgeModal({
   const [txState, setTxState] = useState<TxState>("idle")
   const [errorMessage, setErrorMessage] = useState<string>("")
   const kyc = useKycGate({ config: kycConfig })
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    }
+  }, [])
 
   const handlePledge = async () => {
     if (!address) {
@@ -79,20 +89,26 @@ export function PledgeModal({
         await new Promise((resolve) => setTimeout(resolve, 2500))
       }
       setTxState("success")
+      onPledgeSuccess?.(Number(pledgeAmount))
       // Reset state and close modal after success
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = setTimeout(() => {
         setTxState("idle")
         onClose()
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const msg = err instanceof Error ? err.message : String(err)
-      setErrorMessage(msg || "Transaction failed or rejected.")
+      const { formatContractError } = await import("@/lib/soroban")
+      setErrorMessage(formatContractError(err) || "Transaction failed or rejected.")
     }
   }
 
   const handleClose = () => {
     if (txState === "processing") return
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
     setTxState("idle")
     kyc.reset()
     onClose()

@@ -61,10 +61,20 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Desktop: locale switcher + theme toggle + admin link + wallet controls */}
+        {/* Desktop: locale switcher + theme toggle + dashboard + admin link + wallet controls */}
         <div className="hidden sm:flex items-center gap-3">
           <LocaleSwitcher />
           <ThemeToggle />
+          {address ? (
+            <Link
+              href="/dashboard"
+              aria-label={t("dashboard_aria_label")}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-foreground/70 hover:text-foreground hover:bg-card border border-transparent hover:border-card-border transition-all"
+            >
+              <BarChart3 className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              {t("dashboard_label")}
+            </Link>
+          ) : null}
           <Link
             href="/admin"
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-foreground/50 hover:text-foreground hover:bg-card border border-transparent hover:border-card-border transition-all"
@@ -121,6 +131,13 @@ export function Navbar() {
         <div className="flex sm:hidden items-center gap-1">
           <LocaleSwitcher />
           <ThemeToggle />
+          <Link
+            href="/admin"
+            aria-label={t("admin_label")}
+            className="text-xs font-medium text-foreground/60 hover:text-foreground px-2 py-1 rounded-md hover:bg-card inline-flex items-center gap-1"
+          >
+            <Shield className="w-3.5 h-3.5" aria-hidden="true" />
+          </Link>
 
           {address ? (
             <Link

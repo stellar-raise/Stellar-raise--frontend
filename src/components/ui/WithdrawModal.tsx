@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { X, CheckCircle2, AlertCircle, Loader2, Landmark } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -33,6 +33,13 @@ export function WithdrawModal({
   const [amount, setAmount] = useState<string>(String(maxSingleWithdrawal || remainingBalance))
   const [txState, setTxState] = useState<TxState>("idle")
   const [errorMessage, setErrorMessage] = useState<string>("")
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+    }
+  }, [])
 
   const numericAmount = Number(amount)
   const isValidAmount =
@@ -44,6 +51,11 @@ export function WithdrawModal({
   const { netAmount, feeAmount } = splitWithdrawal(isValidAmount ? numericAmount : 0)
 
   const handleWithdraw = async () => {
+    if (!address) {
+      setTxState("error")
+      setErrorMessage("Connect your wallet to withdraw funds.")
+      return
+    }
     if (!isValidAmount) {
       setTxState("error")
       setErrorMessage(`Enter an amount up to ${maxSingleWithdrawal.toLocaleString()} XLM.`)
@@ -53,7 +65,7 @@ export function WithdrawModal({
     setTxState("processing")
 
     try {
-      if (contractAddress && address) {
+      if (contractAddress) {
         const { withdrawFromCampaign } = await import("@/lib/soroban")
         await withdrawFromCampaign(contractAddress, address)
       } else {
@@ -64,19 +76,26 @@ export function WithdrawModal({
       setTxState("success")
       onWithdrawSuccess(numericAmount)
 
-      setTimeout(() => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = setTimeout(() => {
         setTxState("idle")
         onClose()
       }, 3000)
     } catch (err) {
       setTxState("error")
-      const message = err instanceof Error ? err.message : String(err)
-      setErrorMessage(message || "Withdrawal transaction failed or was rejected.")
+      const { formatContractError } = await import("@/lib/soroban")
+      setErrorMessage(
+        formatContractError(err) || "Withdrawal transaction failed or was rejected."
+      )
     }
   }
 
   const handleClose = () => {
     if (txState === "processing") return
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
     setTxState("idle")
     onClose()
   }
