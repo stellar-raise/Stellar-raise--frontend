@@ -3,6 +3,15 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [1.1.2](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.1...v1.1.2) (2026-12-02)
+
+
+### Bug Fixes
+
+* improve modal accessibility and localize hardcoded UI strings ([2fbdcb1](https://github.com/stellar-raise/Stellar-raise--frontend/commit/2fbdcb168fefa2b39ab985fbed29deb341c1fd4c))
+* preserve indexer campaign fields, infer network, and fix Freighter v6 checks ([b596ea4](https://github.com/stellar-raise/Stellar-raise--frontend/commit/b596ea47cd8fbf7afaa5b8cb5d9e46cc4e2b2921))
+* wire contract errors, modal refresh, user refund lookup, and owner checks ([f552053](https://github.com/stellar-raise/Stellar-raise--frontend/commit/f552053a6132a7cff26ed21e8b54a52177fafa57))
+
 ## [1.1.1](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.0...v1.1.1) (2026-12-01)
 
 
