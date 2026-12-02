@@ -1,6 +1,17 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { NextIntlClientProvider } from "next-intl"
+import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
+import enMessages from "../../../messages/en.json"
 import { PledgeModal } from "./PledgeModal"
+
+function renderWithIntl(ui: ReactNode) {
+  return render(
+    <NextIntlClientProvider locale="en" messages={enMessages}>
+      {ui}
+    </NextIntlClientProvider>
+  )
+}
 
 vi.mock("@/context/WalletContext", () => ({
   useWallet: () => ({
@@ -14,7 +25,7 @@ vi.mock("@/context/WalletContext", () => ({
 
 describe("PledgeModal + KYC gate integration", () => {
   it("ungated path: pledge completes immediately when the KYC gate is off (default)", async () => {
-    render(<PledgeModal isOpen={true} onClose={() => {}} campaignTitle="Test Campaign" />)
+    renderWithIntl(<PledgeModal isOpen={true} onClose={() => {}} campaignTitle="Test Campaign" />)
 
     fireEvent.change(screen.getByPlaceholderText("100"), { target: { value: "50000" } })
     fireEvent.click(screen.getByRole("button", { name: /confirm pledge/i }))
@@ -26,7 +37,7 @@ describe("PledgeModal + KYC gate integration", () => {
   })
 
   it("gated path: a pledge above the configured threshold is blocked behind identity verification", async () => {
-    render(
+    renderWithIntl(
       <PledgeModal
         isOpen={true}
         onClose={() => {}}
@@ -54,7 +65,7 @@ describe("PledgeModal + KYC gate integration", () => {
   })
 
   it("gated path: a pledge below the configured threshold is not blocked", async () => {
-    render(
+    renderWithIntl(
       <PledgeModal
         isOpen={true}
         onClose={() => {}}
@@ -74,7 +85,7 @@ describe("PledgeModal + KYC gate integration", () => {
   })
 
   it("gated path: an exempt jurisdiction is not blocked regardless of amount", async () => {
-    render(
+    renderWithIntl(
       <PledgeModal
         isOpen={true}
         onClose={() => {}}
