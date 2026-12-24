@@ -3,6 +3,13 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [1.1.4](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.3...v1.1.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **frontend:** use Soroban RPC events for contract feed, HTTP status auth, and WithdrawModal tests ([6a5c910](https://github.com/stellar-raise/Stellar-raise--frontend/commit/6a5c9109070d1fb39fd0fc5bebc5447dc0d8cec4))
+
 ## [1.1.3](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.2...v1.1.3) (2026-12-24)
 
 
