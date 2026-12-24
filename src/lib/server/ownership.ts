@@ -39,6 +39,11 @@ export function filterOwnedCampaigns(
 ): Array<Campaign & { owner: string }> {
   if (!address) return []
   return campaigns
-    .filter((c) => CAMPAIGN_OWNERS[c.id] === address)
+    .filter((c) => {
+      const owner =
+        (c.contractAddress ? CAMPAIGN_OWNERS[c.contractAddress] : undefined) ??
+        CAMPAIGN_OWNERS[c.id]
+      return owner === address
+    })
     .map((c) => ({ ...c, owner: address }))
 }

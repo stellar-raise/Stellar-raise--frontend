@@ -25,6 +25,8 @@
  */
 
 import { Horizon } from "@stellar/stellar-sdk"
+import { CrowdfundClient, fromTokenUnits } from "@stellar-raise/sdk"
+import { createSorobanClient } from "@/lib/soroban"
 
 /** A single resolved pledge event surfaced in the feed. */
 export interface PledgeEvent {
@@ -80,6 +82,34 @@ export async function fetchPledgeEvents(
   cursor: string | undefined,
   limit = FEED_MAX_EVENTS
 ): Promise<PledgeEvent[]> {
+  // Soroban contract addresses start with "C" — Horizon /payments/forAccount
+  // only accepts classic "G..." accounts, so query Soroban RPC contract events.
+  if (contractAddress.startsWith("C")) {
+    const client = createSorobanClient()
+    const crowdfund = new CrowdfundClient(contractAddress, client)
+    const latest = await client.server.getLatestLedger()
+    const startLedger = Math.max(1, latest.sequence - 10_000)
+    const page = await crowdfund.getEvents(
+      cursor && cursor !== "now"
+        ? { cursor, limit: Math.min(limit, 200) }
+        : { startLedger, limit: Math.min(limit, 200) }
+    )
+    const events: PledgeEvent[] = []
+    for (const ev of page.events) {
+      if (ev.type === "contributed") {
+        events.push({
+          pagingToken: ev.id,
+          backerAddress: ev.backer,
+          amount: fromTokenUnits(ev.amount),
+          asset: "XLM",
+          timestamp: ev.ledgerClosedAt ?? new Date().toISOString(),
+          txHash: ev.txHash,
+        })
+      }
+    }
+    return events.reverse()
+  }
+
   const server = new Horizon.Server(getHorizonUrl(), { allowHttp: false })
 
   let builder = server

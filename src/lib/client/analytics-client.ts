@@ -12,7 +12,7 @@ import type { Campaign } from "@/lib/soroban"
 
 export type AnalyticsResult =
   | { ok: true; data: AnalyticsResponse }
-  | { ok: false; error: string }
+  | { ok: false; error: string; status?: number }
 
 /**
  * Fetch analytics for a given campaign. Auth is via the HttpOnly session
@@ -35,7 +35,7 @@ export async function fetchCampaignAnalytics(
     if (!res.ok) {
       const err = (json as ApiErrorResponse | null)?.error ??
         `Failed to load analytics (HTTP ${res.status}).`
-      return { ok: false, error: err }
+      return { ok: false, error: err, status: res.status }
     }
     return { ok: true, data: json as AnalyticsResponse }
   } catch (err) {

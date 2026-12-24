@@ -66,10 +66,10 @@ export function CreatorCampaignDashboard({
       setLoading(false)
       if (result.ok) {
         setData(result.data)
-      } else if (/auth/i.test(result.error)) {
+      } else if (result.status === 401 || (!result.status && /auth/i.test(result.error))) {
         setAuthRequired(true)
         setData(null)
-      } else if (/not the owner/i.test(result.error)) {
+      } else if (result.status === 403 || (!result.status && /not the owner/i.test(result.error))) {
         setUnauthorised({ expected: null, actual: address })
         setData(null)
       } else {

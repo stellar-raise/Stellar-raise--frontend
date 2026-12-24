@@ -53,12 +53,13 @@ export function WithdrawModal({
     }
   }, [])
 
-  const numericAmount = Number(amount)
-  const isValidAmount =
-    amount !== "" &&
-    !isNaN(numericAmount) &&
-    numericAmount > 0 &&
-    numericAmount <= maxSingleWithdrawal
+  const numericAmount = isOnChainFullWithdraw ? remainingBalance : Number(amount)
+  const isValidAmount = isOnChainFullWithdraw
+    ? remainingBalance > 0
+    : amount !== "" &&
+      !isNaN(numericAmount) &&
+      numericAmount > 0 &&
+      numericAmount <= maxSingleWithdrawal
 
   const { netAmount, feeAmount } = splitWithdrawal(isValidAmount ? numericAmount : 0)
 
