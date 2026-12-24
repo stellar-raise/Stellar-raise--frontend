@@ -8,6 +8,8 @@ import {
   SorobanClient,
   fromTokenUnits,
   toTokenUnits,
+  type FactoryCampaignStatus,
+  type Milestone,
 } from "@stellar-raise/sdk"
 import { isFlagEnabled } from "@/lib/feature-flags"
 
@@ -155,6 +157,232 @@ export async function getUserContribution(
   const crowdfund = new CrowdfundClient(contractAddress, client)
   const raw = await crowdfund.contribution(contributor)
   return Number(fromTokenUnits(raw))
+}
+
+export async function pledgeToCampaign(
+  contractAddress: string,
+  pledger: string,
+  amountXlm: string | number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildPledgeTx(pledger, toTokenUnits(amountXlm))
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function collectCampaignPledges(
+  contractAddress: string,
+  caller: string
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildCollectPledgesTx(caller)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function createCampaignViaFactory(params: {
+  factoryAddress?: string
+  creator: string
+  token?: string
+  goalXlm: string | number
+  deadlineUnix: number
+  wasmHash?: string
+  minContributionXlm: string | number
+  bonusGoalXlm?: string | number
+  bonusGoalDescription?: string
+}) {
+  const factoryAddress =
+    params.factoryAddress || process.env.NEXT_PUBLIC_FACTORY_CONTRACT_ID || ""
+  const tokenAddress =
+    params.token || process.env.NEXT_PUBLIC_TOKEN_CONTRACT_ID || ""
+  const wasmHash =
+    params.wasmHash || process.env.NEXT_PUBLIC_CROWDFUND_WASM_HASH || ""
+  if (!factoryAddress) {
+    throw new Error("Factory contract ID is not configured (NEXT_PUBLIC_FACTORY_CONTRACT_ID).")
+  }
+  if (!tokenAddress) {
+    throw new Error("Token contract ID is not configured (NEXT_PUBLIC_TOKEN_CONTRACT_ID).")
+  }
+  if (!wasmHash) {
+    throw new Error("Crowdfund WASM hash is not configured (NEXT_PUBLIC_CROWDFUND_WASM_HASH).")
+  }
+  const client = createSorobanClient()
+  const factory = new FactoryClient(factoryAddress, client)
+  const builtTx = await factory.buildCreateCampaignTx({
+    creator: params.creator,
+    token: tokenAddress,
+    goal: toTokenUnits(params.goalXlm),
+    deadline: BigInt(params.deadlineUnix),
+    wasmHash,
+    minContribution: toTokenUnits(params.minContributionXlm),
+    bonusGoal:
+      params.bonusGoalXlm !== undefined && params.bonusGoalXlm !== ""
+        ? toTokenUnits(params.bonusGoalXlm)
+        : undefined,
+    bonusGoalDescription: params.bonusGoalDescription || undefined,
+  })
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function setFactoryCampaignStatus(
+  admin: string,
+  campaignAddress: string,
+  status: FactoryCampaignStatus,
+  factoryAddress?: string
+) {
+  const resolvedFactory =
+    factoryAddress || process.env.NEXT_PUBLIC_FACTORY_CONTRACT_ID || ""
+  if (!resolvedFactory) {
+    throw new Error("Factory contract ID is not configured.")
+  }
+  const client = createSorobanClient()
+  const factory = new FactoryClient(resolvedFactory, client)
+  const builtTx = await factory.buildSetCampaignStatusTx(
+    admin,
+    campaignAddress,
+    status
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function updateCampaignMetadata(
+  contractAddress: string,
+  creator: string,
+  params: { title?: string; description?: string; socials?: string }
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildUpdateMetadataTx(creator, params)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function addCampaignRoadmapItem(
+  contractAddress: string,
+  creator: string,
+  dateUnix: number,
+  description: string
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildAddRoadmapItemTx(
+    creator,
+    BigInt(dateUnix),
+    description
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function addCampaignStretchGoal(
+  contractAddress: string,
+  creator: string,
+  milestoneXlm: string | number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildAddStretchGoalTx(
+    creator,
+    toTokenUnits(milestoneXlm)
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function getCampaignMilestones(
+  contractAddress: string
+): Promise<Milestone[]> {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  return crowdfund.milestones()
+}
+
+export async function proposeCampaignMilestones(
+  contractAddress: string,
+  creator: string,
+  items: Array<{ description: string; amountXlm: string | number }>
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildProposeMilestonesTx(
+    creator,
+    items.map((item) => ({
+      description: item.description,
+      amount: toTokenUnits(item.amountXlm),
+    }))
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function voteOnMilestone(
+  contractAddress: string,
+  voter: string,
+  milestoneId: number,
+  approve: boolean
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildVoteMilestoneTx(
+    voter,
+    milestoneId,
+    approve
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function finalizeMilestoneVote(
+  contractAddress: string,
+  caller: string,
+  milestoneId: number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildFinalizeMilestoneVoteTx(
+    caller,
+    milestoneId
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function releaseMilestone(
+  contractAddress: string,
+  creator: string,
+  milestoneId: number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildReleaseMilestoneTx(creator, milestoneId)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function claimMilestoneRefund(
+  contractAddress: string,
+  contributor: string,
+  milestoneId: number
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildClaimMilestoneRefundTx(
+    contributor,
+    milestoneId
+  )
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function claimCampaignNft(
+  contractAddress: string,
+  contributor: string
+) {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  const builtTx = await crowdfund.buildClaimNftTx(contributor)
+  return client.signAndSubmit(builtTx, signWithFreighter)
+}
+
+export async function hasClaimedNft(
+  contractAddress: string,
+  contributor: string
+): Promise<boolean> {
+  const client = createSorobanClient()
+  const crowdfund = new CrowdfundClient(contractAddress, client)
+  return crowdfund.nftClaimed(contributor)
 }
 
 interface RawCampaign {

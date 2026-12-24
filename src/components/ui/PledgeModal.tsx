@@ -41,6 +41,7 @@ export function PledgeModal({
   const { address, connect } = useWallet()
   const t = useTranslations("PledgeModal")
   const [pledgeAmount, setPledgeAmount] = useState<string>("100")
+  const [pledgeMode, setPledgeMode] = useState<"contribute" | "pledge">("contribute")
   const [txState, setTxState] = useState<TxState>("idle")
   const [errorMessage, setErrorMessage] = useState<string>("")
   const kyc = useKycGate({ config: kycConfig })
@@ -82,8 +83,13 @@ export function PledgeModal({
 
     try {
       if (contractAddress) {
-        const { contributeToCampaign } = await import("@/lib/soroban")
-        await contributeToCampaign(contractAddress, address, pledgeAmount)
+        if (pledgeMode === "pledge") {
+          const { pledgeToCampaign } = await import("@/lib/soroban")
+          await pledgeToCampaign(contractAddress, address, pledgeAmount)
+        } else {
+          const { contributeToCampaign } = await import("@/lib/soroban")
+          await contributeToCampaign(contractAddress, address, pledgeAmount)
+        }
       } else {
         // Fallback simulation for demo/mock campaigns without a deployed contract address
         await new Promise((resolve) => setTimeout(resolve, 2500))
@@ -208,6 +214,33 @@ export function PledgeModal({
                     {t("pledging_to")}{" "}
                     <span className="font-semibold text-foreground">{campaignTitle}</span>.
                   </p>
+
+                  {contractAddress && (
+                    <div className="grid grid-cols-2 gap-2 p-1 bg-background border border-card-border rounded-xl">
+                      <button
+                        type="button"
+                        onClick={() => setPledgeMode("contribute")}
+                        className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                          pledgeMode === "contribute"
+                            ? "bg-primary text-white"
+                            : "text-foreground/70 hover:text-foreground"
+                        }`}
+                      >
+                        Contribute Now
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPledgeMode("pledge")}
+                        className={`py-1.5 px-3 rounded-lg text-xs font-semibold transition-colors ${
+                          pledgeMode === "pledge"
+                            ? "bg-primary text-white"
+                            : "text-foreground/70 hover:text-foreground"
+                        }`}
+                      >
+                        Pledge (If Goal Met)
+                      </button>
+                    </div>
+                  )}
 
                   <div className="space-y-2">
                     <label htmlFor="pledge-amount" className="text-sm font-medium">{t("amount_label")}</label>

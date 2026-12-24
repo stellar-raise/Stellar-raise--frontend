@@ -53,6 +53,16 @@ const WithdrawModal = dynamic(
   { ssr: false }
 )
 
+const CreateCampaignModal = dynamic(
+  () => import("@/components/ui/CreateCampaignModal").then((m) => m.CreateCampaignModal),
+  { ssr: false }
+)
+
+const CampaignManageModal = dynamic(
+  () => import("@/components/ui/CampaignManageModal").then((m) => m.CampaignManageModal),
+  { ssr: false }
+)
+
 function CampaignSkeleton() {
   return (
     <div className="flex flex-col bg-card border border-card-border rounded-2xl overflow-hidden animate-pulse">
@@ -136,6 +146,9 @@ export default function Home() {
   const closePledgeModal = () => {
     setSelectedPledgeCampaign(null)
   }
+
+  const [createCampaignOpen, setCreateCampaignOpen] = useState(false)
+  const [selectedManageCampaign, setSelectedManageCampaign] = useState<Campaign | null>(null)
 
   const closeRefundModal = () => {
     setSelectedRefundCampaign(null)
@@ -292,26 +305,34 @@ export default function Home() {
               </Button>
             )}
 
-            {/* Activity feed toggle — only shown when a contract address is available */}
+            {/* Activity feed & governance toggles — shown when a contract address is available */}
             {campaign.contractAddress && (
-              <button
-                onClick={() => toggleFeed(campaign.id)}
-                className="flex items-center justify-center gap-1.5 w-full text-xs text-foreground/40 hover:text-foreground/70 transition-colors py-1"
-                aria-expanded={expandedFeeds.has(campaign.id)}
-                aria-controls={`feed-${campaign.id}`}
-              >
-                {expandedFeeds.has(campaign.id) ? (
-                  <>
-                    <ChevronUp className="w-3 h-3" aria-hidden="true" />
-                    {t("hide_activity")}
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-3 h-3" aria-hidden="true" />
-                    {t("live_activity")}
-                  </>
-                )}
-              </button>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  onClick={() => toggleFeed(campaign.id)}
+                  className="flex items-center justify-center gap-1.5 flex-1 text-xs text-foreground/40 hover:text-foreground/70 transition-colors py-1"
+                  aria-expanded={expandedFeeds.has(campaign.id)}
+                  aria-controls={`feed-${campaign.id}`}
+                >
+                  {expandedFeeds.has(campaign.id) ? (
+                    <>
+                      <ChevronUp className="w-3 h-3" aria-hidden="true" />
+                      {t("hide_activity")}
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                      {t("live_activity")}
+                    </>
+                  )}
+                </button>
+                <button
+                  onClick={() => setSelectedManageCampaign(campaign)}
+                  className="text-xs text-primary hover:underline py-1 px-2"
+                >
+                  Governance & NFT
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -339,7 +360,10 @@ export default function Home() {
                 {t("hero_title_highlight")}
               </span>
             </h1>
-            <p className="text-lg text-foreground/70">{t("hero_subtitle")}</p>
+            <p className="text-lg text-foreground/70 mb-6">{t("hero_subtitle")}</p>
+            <Button onClick={() => setCreateCampaignOpen(true)} className="bg-primary-hover text-white">
+              Launch New Campaign
+            </Button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             <CampaignSkeleton />
@@ -358,7 +382,10 @@ export default function Home() {
                 {t("hero_title_highlight")}
               </span>
             </h1>
-            <p className="text-lg text-foreground/70">{t("hero_subtitle")}</p>
+            <p className="text-lg text-foreground/70 mb-6">{t("hero_subtitle")}</p>
+            <Button onClick={() => setCreateCampaignOpen(true)} className="bg-primary-hover text-white">
+              Launch New Campaign
+            </Button>
           </div>
           <div className="flex flex-col items-center justify-center py-16 text-center">
             <div className="w-16 h-16 rounded-full bg-red-500/10 flex items-center justify-center mb-4">
@@ -397,7 +424,10 @@ export default function Home() {
                 {t("hero_title_highlight")}
               </span>
             </h1>
-            <p className="text-lg text-foreground/70">{t("hero_subtitle")}</p>
+            <p className="text-lg text-foreground/70 mb-6">{t("hero_subtitle")}</p>
+            <Button onClick={() => setCreateCampaignOpen(true)} className="bg-primary-hover text-white">
+              Launch New Campaign
+            </Button>
           </div>
 
           <div className="flex-1">
@@ -470,6 +500,19 @@ export default function Home() {
             handleWithdrawSuccess(selectedWithdrawCampaign.id, amount)
           }
         }}
+      />
+      <CreateCampaignModal
+        isOpen={createCampaignOpen}
+        onClose={() => setCreateCampaignOpen(false)}
+        onCreated={fetchCampaigns}
+      />
+      <CampaignManageModal
+        isOpen={!!selectedManageCampaign}
+        onClose={() => setSelectedManageCampaign(null)}
+        campaignTitle={selectedManageCampaign?.title || ""}
+        contractAddress={selectedManageCampaign?.contractAddress}
+        isOwner={!!(address && selectedManageCampaign?.owner === address)}
+        onUpdated={fetchCampaigns}
       />
     </div>
   )

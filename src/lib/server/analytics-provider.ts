@@ -7,6 +7,11 @@ import type {
   AnalyticsResponse,
 } from "@/types/analytics"
 import type { Campaign } from "@/lib/soroban"
+import {
+  aggregateCampaignAnalytics,
+  fromTokenUnits,
+  type CrowdfundEvent,
+} from "@stellar-raise/sdk"
 
 /**
  * v1 Analytics provider.
@@ -256,6 +261,57 @@ export function buildAnalytics(
     campaignTitle: campaign.title,
     isOwner: !!viewerAddress && !!ownerAddress && viewerAddress === ownerAddress,
     v1: buildV1Metrics(campaign),
+    future: buildFutureMetrics(),
+  }
+}
+
+/**
+ * Build live analytics from decoded on-chain `CrowdfundEvent`s using
+ * `@stellar-raise/sdk`'s `aggregateCampaignAnalytics`.
+ */
+export function buildLiveAnalyticsFromEvents(
+  campaign: Campaign,
+  events: CrowdfundEvent[],
+  viewerAddress: string | null,
+  ownerAddress: string | null
+): AnalyticsResponse {
+  const summary = aggregateCampaignAnalytics(events)
+  const raised = Number(fromTokenUnits(summary.totalContributed)) || campaign.raised
+  let cumulative = 0
+  const fundingOverTime: FundingOverTimePoint[] = summary.dailyContributions.map((bucket) => {
+    const dayAmount = Number(fromTokenUnits(bucket.amount))
+    cumulative += dayAmount
+    return {
+      date: bucket.date,
+      cumulative,
+      pledgedToday: dayAmount,
+    }
+  })
+
+  const dayCount = Math.max(1, fundingOverTime.length)
+  const fundingVelocityXlmPerDay = Number((raised / dayCount).toFixed(2))
+
+  return {
+    campaignId: campaign.id,
+    campaignTitle: campaign.title,
+    isOwner: !!viewerAddress && !!ownerAddress && viewerAddress === ownerAddress,
+    v1: {
+      raised,
+      goal: campaign.goal,
+      deadline: campaign.deadline,
+      fundingVelocityXlmPerDay,
+      fundingOverTime,
+      uniqueBackers: summary.uniqueBackers.length,
+      totalPledges: summary.contributionCount,
+      referralBreakdown: [
+        {
+          id: "direct",
+          label: "On-chain Direct",
+          backers: summary.uniqueBackers.length,
+          pledged: Number(raised.toFixed(2)),
+        },
+      ],
+    },
     future: buildFutureMetrics(),
   }
 }
