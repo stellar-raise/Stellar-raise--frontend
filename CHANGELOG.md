@@ -3,6 +3,13 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+## [1.1.3](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.2...v1.1.3) (2026-12-24)
+
+
+### Bug Fixes
+
+* **frontend:** secure admin/owner auth, sync WithdrawModal, and harden wallet/grid state ([d94f53b](https://github.com/stellar-raise/Stellar-raise--frontend/commit/d94f53ba16262f29bc665d44113ab8bc124d5f07))
+
 ## [1.1.2](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.1...v1.1.2) (2026-12-02)
 
 
