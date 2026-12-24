@@ -121,9 +121,10 @@ export function VirtualizedCampaignGrid({
     }
   }, [handleScrollWithDebounce, handleResize, columnCount])
 
-  // Trigger initial scroll calculation when dependencies change
+  // Trigger initial range calculation when dependencies change (without leaving aria-busy stuck)
   useEffect(() => {
     handleScroll()
+    setIsScrolling(false)
   }, [handleScroll])
 
   // Memoize all items with visibility state
@@ -155,7 +156,7 @@ export function VirtualizedCampaignGrid({
       >
         {allItems.map((item) => (
           <div
-            key={item.index}
+            key={item.campaign.id}
             data-testid={`campaign-card-${item.index}`}
             role={item.isVisible ? 'article' : undefined}
             aria-label={item.isVisible ? `Campaign: ${item.campaign.title}` : undefined}
@@ -164,7 +165,6 @@ export function VirtualizedCampaignGrid({
             style={{
               minHeight: item.isVisible ? 'auto' : `${CARD_HEIGHT}px`,
               visibility: item.isVisible ? 'visible' : 'hidden',
-              position: item.isVisible ? 'relative' : 'absolute',
             }}
           >
             {item.isVisible && renderCard(item.campaign, item.index)}

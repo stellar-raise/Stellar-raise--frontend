@@ -88,7 +88,13 @@ async function signWithFreighter(
 ): Promise<string> {
   const result = await freighter.signTransaction(xdr, { networkPassphrase })
   if (result.error) {
-    throw new Error(result.error)
+    const msg =
+      typeof result.error === "string"
+        ? result.error
+        : typeof result.error === "object" && result.error !== null && "message" in result.error
+          ? String((result.error as { message: unknown }).message)
+          : String(result.error)
+    throw new Error(msg)
   }
   return result.signedTxXdr
 }

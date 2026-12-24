@@ -24,10 +24,20 @@ const DEFAULT_TTL_SECONDS = 300 // 5 minutes — challenges are short-lived
 const COOKIE_NAME = "sr_owner_session"
 const SESSION_TTL_SECONDS = 60 * 60 // 1 hour session
 
-const SESSION_COOKIE_SECRET: string =
-  process.env.OWNER_SESSION_SECRET ??
-  // Stable per-process secret for dev / tests so behaviour is reproducible.
-  `dev-secret-${process.pid}-${Math.random().toString(36).slice(2)}`
+function resolveSessionCookieSecret(): string {
+  const configured = process.env.OWNER_SESSION_SECRET
+  if (configured && configured.trim().length > 0) {
+    return configured
+  }
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(
+      "OWNER_SESSION_SECRET environment variable must be set in production."
+    )
+  }
+  return crypto.randomBytes(32).toString("hex")
+}
+
+const SESSION_COOKIE_SECRET: string = resolveSessionCookieSecret()
 
 /**
  * In-memory challenge store. In production this would be Redis or a

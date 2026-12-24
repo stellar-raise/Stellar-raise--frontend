@@ -37,6 +37,15 @@ export function WithdrawModal({
   const [txState, setTxState] = useState<TxState>("idle")
   const [errorMessage, setErrorMessage] = useState<string>("")
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isOnChainFullWithdraw = Boolean(contractAddress)
+
+  useEffect(() => {
+    if (isOpen) {
+      setAmount(String(maxSingleWithdrawal || remainingBalance))
+      setErrorMessage("")
+      setTxState("idle")
+    }
+  }, [isOpen, maxSingleWithdrawal, remainingBalance])
 
   useEffect(() => {
     return () => {
@@ -66,8 +75,10 @@ export function WithdrawModal({
     }
 
     setTxState("processing")
+    setErrorMessage("")
 
     try {
+      const withdrawAmount = isOnChainFullWithdraw ? remainingBalance : numericAmount
       if (contractAddress) {
         const { withdrawFromCampaign } = await import("@/lib/soroban")
         await withdrawFromCampaign(contractAddress, address)
@@ -77,7 +88,7 @@ export function WithdrawModal({
       }
 
       setTxState("success")
-      onWithdrawSuccess(numericAmount)
+      onWithdrawSuccess(withdrawAmount)
 
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
       closeTimerRef.current = setTimeout(() => {
@@ -197,11 +208,12 @@ export function WithdrawModal({
                         id="withdraw-amount"
                         type="number"
                         dir="ltr"
-                        value={amount}
+                        value={isOnChainFullWithdraw ? String(remainingBalance) : amount}
                         onChange={(e) => setAmount(e.target.value)}
-                        className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-lg font-medium outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors"
+                        readOnly={isOnChainFullWithdraw}
+                        className="w-full bg-background border border-card-border rounded-xl px-4 py-3 text-lg font-medium outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-colors read-only:opacity-80 read-only:cursor-not-allowed"
                         min="0"
-                        max={maxSingleWithdrawal}
+                        max={isOnChainFullWithdraw ? remainingBalance : maxSingleWithdrawal}
                         disabled={txState === "processing"}
                       />
                       <div className="absolute end-4 top-1/2 -translate-y-1/2 font-bold text-foreground/50">

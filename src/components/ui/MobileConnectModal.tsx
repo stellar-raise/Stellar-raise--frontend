@@ -56,7 +56,7 @@ export function MobileConnectModal({ isOpen, onClose }: MobileConnectModalProps)
       clearTimeout(approvalTimer)
       clearInterval(expiryTimer)
     }
-  }, [isOpen])
+  }, [isOpen, session?.id])
 
   useEffect(() => {
     if (state !== "success") return

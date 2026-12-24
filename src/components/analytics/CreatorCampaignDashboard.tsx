@@ -45,8 +45,16 @@ export function CreatorCampaignDashboard({
   const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
-    if (!address) return
+    if (!address) {
+      setData(null)
+      setError(null)
+      setUnauthorised(null)
+      setAuthRequired(false)
+      return
+    }
     const controller = new AbortController()
+    setData(null)
+    setAuthRequired(false)
     ;(async () => {
       setLoading(true)
       setError(null)

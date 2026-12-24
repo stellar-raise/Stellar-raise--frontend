@@ -68,7 +68,13 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
       const access = await freighter.requestAccess()
       if (access.error || !access.address) {
-        throw new Error(access.error || "User denied access.")
+        const msg =
+          typeof access.error === "string"
+            ? access.error
+            : access.error && typeof access.error === "object" && "message" in access.error
+              ? String((access.error as { message: unknown }).message)
+              : "User denied access."
+        throw new Error(msg)
       }
       setAddress(access.address)
     } catch (err) {
@@ -81,6 +87,7 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
 
   const disconnect = () => {
     setAddress(null)
+    setError(null)
   }
 
   return (

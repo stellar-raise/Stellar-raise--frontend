@@ -58,51 +58,36 @@ function generateId(): string {
   return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
 }
 
-function getAdminSecret(): string {
-  return process.env.NEXT_PUBLIC_ADMIN_SECRET || ""
-}
-
-function getAdminUsername(): string {
-  return process.env.NEXT_PUBLIC_ADMIN_USERNAME || "admin"
-}
-
 export async function authenticateAdmin(password: string): Promise<AdminUser | null> {
-  const secret = getAdminSecret()
-  if (!secret) {
-    console.warn(
-      "[AdminAuth] NEXT_PUBLIC_ADMIN_SECRET is not set. " +
-      "Set it in .env.local to enable admin authentication. " +
-      "For development, you can use: NEXT_PUBLIC_ADMIN_SECRET=dev-admin-key"
-    )
+  const res = await fetch("/api/admin/auth", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password }),
+  })
+  if (!res.ok) {
     return null
   }
+  const data = (await res.json()) as { authenticated?: boolean; user?: AdminUser }
+  return data.authenticated && data.user ? data.user : null
+}
 
-  const encoder = new TextEncoder()
-  const inputHash = await crypto.subtle.digest("SHA-256", encoder.encode(password))
-  const storedHash = await crypto.subtle.digest("SHA-256", encoder.encode(secret))
-
-  const inputArray = new Uint8Array(inputHash)
-  const storedArray = new Uint8Array(storedHash)
-
-  if (inputArray.byteLength !== storedArray.byteLength) return null
-
-  let match = true
-  for (let i = 0; i < inputArray.byteLength; i++) {
-    if (inputArray[i] !== storedArray[i]) {
-      match = false
-      break
-    }
+export async function fetchAdminSession(): Promise<AdminUser | null> {
+  try {
+    const res = await fetch("/api/admin/auth", { method: "GET" })
+    if (!res.ok) return null
+    const data = (await res.json()) as { authenticated?: boolean; user?: AdminUser }
+    return data.authenticated && data.user ? data.user : null
+  } catch {
+    return null
   }
+}
 
-  if (!match) return null
-
-  const user: AdminUser = {
-    id: generateId(),
-    username: getAdminUsername(),
-    role: "superadmin",
+export async function destroyAdminSession(): Promise<void> {
+  try {
+    await fetch("/api/admin/auth", { method: "DELETE" })
+  } catch {
+    // ignore network errors on logout
   }
-
-  return user
 }
 
 export function saveAdminSession(user: AdminUser): void {

@@ -4,9 +4,8 @@ import React, { createContext, useContext, useState, useCallback, useEffect } fr
 import {
   type AdminUser,
   type AuditEntry,
-  isAdminAuthenticated,
-  getAdminSession,
-  saveAdminSession,
+  fetchAdminSession,
+  destroyAdminSession,
   clearAdminSession,
   authenticateAdmin,
   recordAuditEntry,
@@ -27,10 +26,15 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    if (isAdminAuthenticated()) {
-      setUser(getAdminSession())
+    let active = true
+    fetchAdminSession().then((sessionUser) => {
+      if (!active) return
+      setUser(sessionUser)
+      setIsLoading(false)
+    })
+    return () => {
+      active = false
     }
-    setIsLoading(false)
   }, [])
 
   const login = useCallback(async (password: string) => {
@@ -39,15 +43,11 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
       const admin = await authenticateAdmin(password)
       if (!admin) {
         setIsLoading(false)
-        const hasSecret = !!process.env.NEXT_PUBLIC_ADMIN_SECRET
         return {
           success: false,
-          error: hasSecret
-            ? "Invalid admin credentials"
-            : "Admin secret not configured. Set NEXT_PUBLIC_ADMIN_SECRET in .env.local",
+          error: "Invalid admin credentials",
         }
       }
-      saveAdminSession(admin)
       setUser(admin)
 
       recordAuditEntry({
@@ -77,6 +77,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         details: `Admin "${user.username}" logged out`,
       })
     }
+    void destroyAdminSession()
     clearAdminSession()
     setUser(null)
   }, [user])
