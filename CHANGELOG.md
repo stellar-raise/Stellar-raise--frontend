@@ -3,6 +3,13 @@
 All notable changes to **StellarRaise Frontend** will be documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/) and [Conventional Commits](https://www.conventionalcommits.org/).
 
+# [1.2.0](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.4...v1.2.0) (2026-12-24)
+
+
+### Features
+
+* **frontend:** add campaign creation, pledge modes, governance/NFT modal, server moderation, and live event analytics ([191806c](https://github.com/stellar-raise/Stellar-raise--frontend/commit/191806ca561b9c26e6d8feb421c828d163cd7bad))
+
 ## [1.1.4](https://github.com/stellar-raise/Stellar-raise--frontend/compare/v1.1.3...v1.1.4) (2026-12-24)
 
 
